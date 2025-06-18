@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestione Soci APS</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Gestione Soci</h1>
+
+        <div id="message-area" class="hidden"></div>
+
+        <h2>Aggiungi Nuovo Socio</h2>
+        <form id="add-socio-form">
+            <div class="form-group">
+                <label for="nome">Nome:</label>
+                <input type="text" id="nome" name="nome" required>
+            </div>
+            <div class="form-group">
+                <label for="cognome">Cognome:</label>
+                <input type="text" id="cognome" name="cognome" required>
+            </div>
+            <div class="form-group">
+                <label for="data_nascita">Data di Nascita:</label>
+                <input type="date" id="data_nascita" name="data_nascita">
+            </div>
+            <div class="form-group">
+                <label for="codice_fiscale">Codice Fiscale:</label>
+                <input type="text" id="codice_fiscale" name="codice_fiscale">
+            </div>
+            <div class="form-group">
+                <label for="indirizzo">Indirizzo:</label>
+                <input type="text" id="indirizzo" name="indirizzo">
+            </div>
+            <div class="form-group">
+                <label for="citta">Città:</label>
+                <input type="text" id="citta" name="citta">
+            </div>
+            <div class="form-group">
+                <label for="cap">CAP:</label>
+                <input type="text" id="cap" name="cap">
+            </div>
+            <div class="form-group">
+                <label for="provincia">Provincia (sigla):</label>
+                <input type="text" id="provincia" name="provincia" maxlength="2">
+            </div>
+            <div class="form-group">
+                <label for="telefono">Telefono:</label>
+                <input type="tel" id="telefono" name="telefono">
+            </div>
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email">
+            </div>
+            <div class="form-group">
+                <label for="data_iscrizione">Data Iscrizione:</label>
+                <input type="date" id="data_iscrizione" name="data_iscrizione">
+            </div>
+            <div class="form-group">
+                <label for="note">Note:</label>
+                <textarea id="note" name="note"></textarea>
+            </div>
+            <button type="submit">Aggiungi Socio</button>
+        </form>
+
+        <h2>Elenco Soci</h2>
+        <div class="form-group">
+            <label for="search-nome">Cerca per Nome:</label>
+            <input type="text" id="search-nome" placeholder="Nome...">
+            <label for="search-cognome">Cerca per Cognome:</label>
+            <input type="text" id="search-cognome" placeholder="Cognome...">
+            <label for="search-cf">Cerca per Codice Fiscale:</label>
+            <input type="text" id="search-cf" placeholder="Codice Fiscale...">
+            <button id="search-button">Cerca</button>
+            <button id="reset-search-button">Reset</button>
+        </div>
+        <a href="/api/soci/export/excel" class="button">Esporta Elenco in Excel</a>
+
+        <table id="soci-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Cognome</th>
+                    <th>Email</th>
+                    <th>Telefono</th>
+                    <th>Attivo</th>
+                    <th>Azioni</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Righe soci verranno popolate da JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const addSocioForm = document.getElementById("add-socio-form");
+        const sociTableBody = document.querySelector("#soci-table tbody");
+        const messageArea = document.getElementById("message-area");
+
+        // Input per la ricerca
+        const searchNomeInput = document.getElementById("search-nome");
+        const searchCognomeInput = document.getElementById("search-cognome");
+        const searchCfInput = document.getElementById("search-cf");
+        const searchButton = document.getElementById("search-button");
+        const resetSearchButton = document.getElementById("reset-search-button");
+
+        function displayMessage(message, type = "success") {
+            messageArea.textContent = message;
+            messageArea.className = type === "success" ? "success-message" : "error-message";
+            messageArea.classList.remove("hidden");
+            setTimeout(() => {
+                messageArea.classList.add("hidden");
+            }, 5000);
+        }
+
+        async function fetchSoci(queryParams = {}) {
+            let url = "/api/soci";
+            const params = new URLSearchParams();
+            if (queryParams.nome) params.append("nome", queryParams.nome);
+            if (queryParams.cognome) params.append("cognome", queryParams.cognome);
+            if (queryParams.codice_fiscale) params.append("codice_fiscale", queryParams.codice_fiscale);
+            // Di default l API mostra solo gli attivi, se volessimo tutti:
+            // params.append("attivo", "true"); // o "false" o non specificarlo per il default API
+
+            if (params.toString()) {
+                url += "?" + params.toString();
+            }
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.errore || "Errore nel caricamento dei soci");
+                }
+                const soci = await response.json();
+                populateSociTable(soci);
+            } catch (error) {
+                displayMessage("Errore: " + error.message, "error");
+                console.error("Errore fetchSoci:", error);
+            }
+        }
+
+        function populateSociTable(soci) {
+            sociTableBody.innerHTML = ""; // Pulisci la tabella
+            if (soci.length === 0) {
+                sociTableBody.innerHTML = "<tr><td colspan=\"7\">Nessun socio trovato.</td></tr>";
+                return;
+            }
+            soci.forEach(socio => {
+                const row = sociTableBody.insertRow();
+                row.insertCell().textContent = socio.id;
+                row.insertCell().textContent = socio.nome;
+                row.insertCell().textContent = socio.cognome;
+                row.insertCell().textContent = socio.email || "-";
+                row.insertCell().textContent = socio.telefono || "-";
+                row.insertCell().textContent = socio.attivo ? "Sì" : "No";
+
+                const actionsCell = row.insertCell();
+                // Qui si potrebbero aggiungere bottoni per Modifica/Archivia
+                // Per ora, un placeholder o un link alla scheda (futuro)
+                // const viewButton = document.createElement("button");
+                // viewButton.textContent = "Vedi";
+                // viewButton.onclick = () => alert("Visualizza socio ID: " + socio.id);
+                // actionsCell.appendChild(viewButton);
+                 if (socio.attivo) {
+                    const archiveButton = document.createElement("button");
+                    archiveButton.textContent = "Archivia";
+                    archiveButton.style.backgroundColor = "#f44336"; // Rosso per archivia
+                    archiveButton.onclick = () => archiveSocio(socio.id);
+                    actionsCell.appendChild(archiveButton);
+                } else {
+                    const reactivateButton = document.createElement("button");
+                    reactivateButton.textContent = "Riattiva";
+                    reactivateButton.style.backgroundColor = "#4CAF50"; // Verde per riattiva
+                    reactivateButton.onclick = () => reactivateSocio(socio.id);
+                    actionsCell.appendChild(reactivateButton);
+                }
+            });
+        }
+
+        async function archiveSocio(socioId) {
+            if (!confirm("Sei sicuro di voler archiviare questo socio?")) return;
+            try {
+                const response = await fetch(`/api/soci/${socioId}`, { method: "DELETE" });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.errore || "Errore nellarchiviazione del socio");
+                }
+                displayMessage("Socio archiviato con successo.", "success");
+                fetchSoci(); // Ricarica elenco
+            } catch (error) {
+                displayMessage("Errore: " + error.message, "error");
+            }
+        }
+
+        async function reactivateSocio(socioId) {
+            if (!confirm("Sei sicuro di voler riattivare questo socio?")) return;
+            try {
+                const response = await fetch(`/api/soci/${socioId}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ attivo: true })
+                });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.errore || "Errore nella riattivazione del socio");
+                }
+                displayMessage("Socio riattivato con successo.", "success");
+                fetchSoci(); // Ricarica elenco
+            } catch (error) {
+                displayMessage("Errore: " + error.message, "error");
+            }
+        }
+
+
+        addSocioForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
+            const formData = new FormData(addSocioForm);
+            const data = Object.fromEntries(formData.entries());
+
+            // Pulisci i campi vuoti opzionali per non inviarli come stringhe vuote se il backend si aspetta null
+            for (const key in data) {
+                if (data[key] === "") {
+                    delete data[key];
+                }
+            }
+            // La data iscrizione se non fornita viene gestita dal backend, ma se fornita deve essere nel formato corretto
+            // Se la data_iscrizione è vuota, non inviarla per farla gestire dal backend
+            if (data.data_iscrizione === undefined || data.data_iscrizione === "") {
+                 delete data.data_iscrizione;
+            }
+
+
+            try {
+                const response = await fetch("/api/soci", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.errore || "Errore nell aggiunta del socio");
+                }
+                displayMessage("Socio aggiunto con successo!", "success");
+                addSocioForm.reset();
+                fetchSoci(); // Ricarica elenco
+            } catch (error) {
+                displayMessage("Errore: " + error.message, "error");
+                console.error("Errore addSocioForm:", error);
+            }
+        });
+
+        searchButton.addEventListener("click", () => {
+            fetchSoci({
+                nome: searchNomeInput.value.trim(),
+                cognome: searchCognomeInput.value.trim(),
+                codice_fiscale: searchCfInput.value.trim()
+            });
+        });
+
+        resetSearchButton.addEventListener("click", () => {
+            searchNomeInput.value = "";
+            searchCognomeInput.value = "";
+            searchCfInput.value = "";
+            fetchSoci(); // Carica tutti (o default API)
+        });
+
+        // Carica i soci all avvio della pagina
+        fetchSoci();
+    </script>
+</body>
+</html>
