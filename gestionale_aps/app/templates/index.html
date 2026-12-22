@@ -8,6 +8,9 @@
 </head>
 <body>
     <div class="container">
+        <form method="post" action="{{ url_for('auth.logout') }}">
+            <button type="submit">Esci</button>
+        </form>
         <h1>Gestione Soci</h1>
 
         <div id="message-area" class="hidden"></div>
@@ -102,6 +105,16 @@
     </div>
 
     <script>
+        // Se la sessione è scaduta torna alla pagina di accesso
+        async function apiFetch(url, options) {
+            const response = await fetch(url, options);
+            if (response.status === 401) {
+                window.location.href = "/login";
+                throw new Error("Sessione scaduta");
+            }
+            return response;
+        }
+
         const addSocioForm = document.getElementById("add-socio-form");
         const sociTableBody = document.querySelector("#soci-table tbody");
         const messageArea = document.getElementById("message-area");
@@ -136,7 +149,7 @@
             }
 
             try {
-                const response = await fetch(url);
+                const response = await apiFetch(url);
                 if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.errore || "Errore nel caricamento dei soci");
@@ -190,7 +203,7 @@
         async function archiveSocio(socioId) {
             if (!confirm("Sei sicuro di voler archiviare questo socio?")) return;
             try {
-                const response = await fetch(`/api/soci/${socioId}`, { method: "DELETE" });
+                const response = await apiFetch(`/api/soci/${socioId}`, { method: "DELETE" });
                 if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.errore || "Errore nellarchiviazione del socio");
@@ -205,7 +218,7 @@
         async function reactivateSocio(socioId) {
             if (!confirm("Sei sicuro di voler riattivare questo socio?")) return;
             try {
-                const response = await fetch(`/api/soci/${socioId}`, {
+                const response = await apiFetch(`/api/soci/${socioId}`, {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ attivo: true })
@@ -241,7 +254,7 @@
 
 
             try {
-                const response = await fetch("/api/soci", {
+                const response = await apiFetch("/api/soci", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(data)

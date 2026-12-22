@@ -15,6 +15,8 @@ def create_app(config_class=Config):
     migrate.init_app(app, db)
 
     from app.routes.routes_soci import bp_soci
+    from app.routes.routes_auth import bp_auth
+    app.register_blueprint(bp_auth)
     app.register_blueprint(bp_soci, url_prefix='/api/soci') # Registrato con il prefisso corretto
 
     # Crea la cartella data se non esiste
@@ -27,7 +29,7 @@ def create_app(config_class=Config):
         os.makedirs(data_dir)
 
     # Registra tutti i modelli prima di creare le tabelle
-    from app.models import rendicontazione, socio
+    from app.models import amministratore, rendicontazione, socio
 
     with app.app_context():
         db.create_all()

@@ -4,16 +4,36 @@ import pytest
 from openpyxl import load_workbook
 
 from app import create_app
+from app.models.amministratore import Amministratore
 from config import Config
+
+PASSWORD = 'password-di-prova'
 
 
 @pytest.fixture
-def client(tmp_path):
+def app(tmp_path):
     class TestConfig(Config):
         TESTING = True
         SQLALCHEMY_DATABASE_URI = f"sqlite:///{tmp_path / 'test.db'}"
 
-    return create_app(TestConfig).test_client()
+    return create_app(TestConfig)
+
+
+@pytest.fixture
+def anonimo(app):
+    with app.app_context():
+        Amministratore.imposta('admin', PASSWORD)
+    return app.test_client()
+
+
+@pytest.fixture
+def client(anonimo):
+    assert accedi(anonimo).status_code == 302
+    return anonimo
+
+
+def accedi(client, username='admin', password=PASSWORD):
+    return client.post('/login', data={'username': username, 'password': password})
 
 
 def crea(client, **campi):

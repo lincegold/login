@@ -9,6 +9,7 @@ Un'applicazione web semplice per la gestione di un'Associazione di Promozione So
     *   Ricerca soci per nome, cognome, codice fiscale.
     *   Filtro per soci attivi/non attivi.
     *   Esportazione elenco soci attivi in formato Excel (.xlsx).
+*   **Accesso protetto:** un solo account amministratore; la sessione dura 8 ore.
 *   **Backend API:** API RESTful per la gestione dei dati.
 *   **Frontend Semplice:** Interfaccia web basilare per interagire con le funzionalità di gestione soci.
 *   **Database:** Utilizzo di SQLite per la persistenza dei dati.
@@ -70,7 +71,13 @@ Un'applicazione web semplice per la gestione di un'Associazione di Promozione So
         flask db upgrade
         ```
 
-2.  **Avviare l'applicazione Flask:**
+2.  **Impostare l'amministratore:**
+    ```bash
+    flask --app run imposta-admin
+    ```
+    Il comando chiede nome utente e password (almeno 12 caratteri). Rieseguirlo per cambiare le credenziali o se la password è stata dimenticata: le sessioni aperte vengono chiuse.
+
+3.  **Avviare l'applicazione Flask:**
     ```bash
     flask --app run run
     ```
@@ -78,7 +85,9 @@ Un'applicazione web semplice per la gestione di un'Associazione di Promozione So
 
     Per una chiave stabile tra i riavvii, impostare `SECRET_KEY` in un file `.env` (non versionato).
 
-    **Attenzione:** l'applicazione non ha ancora un login. Chiunque la raggiunga può leggere e modificare i dati dei soci.
+    Senza una chiave stabile, a ogni riavvio bisogna accedere di nuovo; con più processi è obbligatoria.
+
+    Se l'app è raggiungibile da altri dispositivi, servirla in HTTPS e impostare `SESSION_COOKIE_SECURE=true` in `.env`.
     L'applicazione sarà accessibile all'indirizzo [http://127.0.0.1:5000/](http://127.0.0.1:5000/).
 
 ## Struttura del Progetto
@@ -103,7 +112,7 @@ gestionale_aps/
 
 ## API Endpoints
 
-Tutti gli endpoint relativi ai soci sono prefissati con `/api/soci`.
+Tutti gli endpoint relativi ai soci sono prefissati con `/api/soci` e richiedono l'accesso: senza una sessione valida rispondono `401`.
 
 ### Health Check
 
