@@ -26,6 +26,9 @@ def create_app(config_class=Config):
     if not os.path.exists(data_dir):
         os.makedirs(data_dir)
 
+    # Registra tutti i modelli prima di creare le tabelle
+    from app.models import rendicontazione, socio
+
     with app.app_context():
         db.create_all()
 

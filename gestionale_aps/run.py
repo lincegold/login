@@ -6,4 +6,5 @@ from app.models.rendicontazione import Rendicontazione
 app = create_app()
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    # Per il debug in sviluppo: flask --app run run --debug
+    app.run()

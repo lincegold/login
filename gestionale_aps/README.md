@@ -18,7 +18,7 @@ Un'applicazione web semplice per la gestione di un'Associazione di Promozione So
 
 ## Prerequisiti
 
-*   Python 3.7+
+*   Python 3.9+
 *   pip (Python package installer)
 
 ## Installazione
@@ -49,6 +49,7 @@ Un'applicazione web semplice per la gestione di un'Associazione di Promozione So
     ```bash
     pip install -r requirements.txt
     ```
+    Per eseguire anche i test: `pip install -r requirements-dev.txt`.
 
 ## Configurazione e Avvio
 
@@ -70,16 +71,14 @@ Un'applicazione web semplice per la gestione di un'Associazione di Promozione So
         ```
 
 2.  **Avviare l'applicazione Flask:**
-    Assicurarsi che `FLASK_APP` sia impostato (dovrebbe essere gestito dal file `.flaskenv`):
     ```bash
-    # export FLASK_APP=run.py (macOS/Linux)
-    # $env:FLASK_APP = "run.py" (PowerShell)
-    # set FLASK_APP=run.py (Windows CMD)
+    flask --app run run
     ```
-    Poi eseguire:
-    ```bash
-    flask run
-    ```
+    In sviluppo si può aggiungere `--debug`. Non usarlo mai su un server raggiungibile da altri.
+
+    Per una chiave stabile tra i riavvii, impostare `SECRET_KEY` in un file `.env` (non versionato).
+
+    **Attenzione:** l'applicazione non ha ancora un login. Chiunque la raggiunga può leggere e modificare i dati dei soci.
     L'applicazione sarà accessibile all'indirizzo [http://127.0.0.1:5000/](http://127.0.0.1:5000/).
 
 ## Struttura del Progetto
@@ -95,8 +94,7 @@ gestionale_aps/
 │   └── __init__.py         # Factory per l'applicazione Flask (create_app)
 ├── data/                   # Contiene il database SQLite (app.db) - creato al runtime
 ├── migrations/             # Cartella per le migrazioni Flask-Migrate (creata da 'flask db init')
-├── tests/                  # Test (attualmente non implementati)
-├── .flaskenv               # Variabili d'ambiente per Flask
+├── tests/                  # Test (eseguire con `python -m pytest`)
 ├── .gitignore              # File ignorati da Git
 ├── config.py               # Configurazione dell'applicazione
 ├── requirements.txt        # Dipendenze Python
@@ -150,8 +148,9 @@ Tutti gli endpoint relativi ai soci sono prefissati con `/api/soci`.
             "attivo": true
         }
         ```
-    *   **Risposta (400 Bad Request):** Se i dati forniti non sono validi (es. campi obbligatori mancanti).
-    *   **Risposta (500 Internal Server Error):** In caso di altri errori (es. violazione constraint `unique` per email o CF).
+    *   **Risposta (400 Bad Request):** Se i dati forniti non sono validi (es. campi obbligatori mancanti, date errate).
+    *   **Risposta (409 Conflict):** Se email o codice fiscale appartengono già a un altro socio (vale anche per PUT).
+    *   **Risposta (500 Internal Server Error):** In caso di altri errori interni.
 
 *   **GET `/api/soci`**
     *   **Descrizione:** Recupera un elenco di soci. Di default, restituisce solo i soci attivi.
